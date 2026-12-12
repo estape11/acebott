@@ -65,16 +65,22 @@ Los códigos coinciden con los del mando mini estándar de 21 teclas (NEC, direc
 
 Para capturar otras teclas: sube `firmware/irdecode` y mira la serie (`scripts/serial-capture.py <puerto> 40 --reset`).
 
-## Otros periféricos — SIN VERIFICAR
+## Servo, ultrasonido y buzzer — verificado
 
-Pines tomados de [GregorHorvatH/esp32-car](https://github.com/GregorHorvatH/esp32-car) (y el servo/ultrasonido
-coinciden con [bobbyvacco/acebott](https://github.com/bobbyvacco/acebott)). **No se han probado en esta unidad.**
+Pines tomados de [GregorHorvatH/esp32-car](https://github.com/GregorHorvatH/esp32-car) y
+[bobbyvacco/acebott](https://github.com/bobbyvacco/acebott); **probados en esta unidad** con
+`firmware/hwtest_perifericos`.
+
+| Periférico | Pin(es) | Cómo se verificó |
+|---|---|---|
+| Servo | GPIO 25 | PWM 50 Hz, 16 bits (`ledcAttach`), pulso 500 us + grados·2000/180: se mueve a 45° / 90° / 135° |
+| Ultrasonido (TRIG / ECHO) | GPIO 13 / GPIO 14 | `pulseIn(ECHO, HIGH, 30000)`: al acercar y alejar la mano la distancia baja de ~35 cm a ~3 cm y vuelve |
+| Buzzer pasivo | GPIO 33 | `tone()`: se oyen claramente 3 tonos ascendentes (800 / 1200 / 1800 Hz) |
+
+## Otros periféricos — SIN VERIFICAR
 
 | Periférico | Pin(es) |
 |---|---|
-| Servo | GPIO 25 |
-| Ultrasonido (TRIG / ECHO) | GPIO 13 / GPIO 14 |
-| Buzzer pasivo | GPIO 33 |
 | Seguidor de línea (izq / centro / der), analógico | GPIO 35 / 36 / 39 |
 | Módulo cámara (UART1, 115200) | TX = GPIO 27, RX = GPIO 26 |
 
