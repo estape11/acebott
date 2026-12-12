@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guia de trabajo (AGENTS.md)
+    url: https://github.com/estape11/acebott/blob/main/AGENTS.md
+    about: Lee antes de abrir un issue. Explica el flujo de trabajo, convenciones y gotchas de hardware.
+  - name: Hardware del QD001 V2
+    url: https://github.com/estape11/acebott/blob/main/docs/HARDWARE.md
+    about: Pines, protocolo de motores y que esta verificado en el coche.

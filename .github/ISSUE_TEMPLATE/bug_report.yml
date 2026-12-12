@@ -1,0 +1,50 @@
+name: Bug report
+description: Algo no funciona como deberia.
+title: "fix(<area>): <resumen>"
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Resumen
+      placeholder: Una linea describiendo el bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Subir firmware/acecar
+        2. Pilas puestas, interruptor en ON
+        3. Mantener ARRIBA en el mando
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Resultado actual
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: Entorno
+      description: Version del repo (archivo VERSION), sketch, core esp32, SO, si hay pilas puestas, salida serie relevante.
+      placeholder: |
+        - VERSION: 0.1.0
+        - Sketch: firmware/acecar
+        - Core: esp32:esp32@3.3.8
+        - Pilas 18650 puestas e interruptor ON: si
+    validations:
+      required: true

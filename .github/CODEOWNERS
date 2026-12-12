@@ -1,0 +1,18 @@
+# CODEOWNERS - quien revisa que por defecto.
+# Sintaxis: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Owner global: cualquier PR pide review automaticamente.
+*                       @estape11
+
+# Areas especificas
+/firmware/              @estape11
+/scripts/               @estape11
+/.github/               @estape11
+
+# Documentacion y proceso
+/docs/                  @estape11
+/AGENTS.md              @estape11
+/CLAUDE.md              @estape11
+/README.md              @estape11
+/SECURITY.md            @estape11
+/CHANGELOG.md           @estape11

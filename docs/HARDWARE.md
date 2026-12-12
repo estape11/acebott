@@ -1,0 +1,99 @@
+# Hardware del ACEBOTT QD001 V2
+
+Qué sabemos de la placa y cómo se verificó. Estado de cada dato: **verificado** (probado en el coche) o
+**sin verificar** (viene de un repo de terceros o de una búsqueda).
+
+## Microcontrolador
+
+| Dato | Valor | Estado |
+|---|---|---|
+| Chip | ESP32-D0WD-V3, rev v3.1, 240 MHz, dual core | verificado (`esptool`) |
+| Flash | 4 MB (manufacturer `0x46`, device `0x4016`) | verificado |
+| USB-serie | CH340 (`1a86:7523`) | verificado |
+| Entrada a modo descarga | automática (RTS/DTR), sin pulsar BOOT | verificado |
+| Velocidad serie fiable | 115200 (460800 falla) | verificado |
+
+## Motores — verificado
+
+Las 4 ruedas **no** se manejan por GPIO directos: van a una **placa de motores aparte** por **UART2**.
+
+| Parámetro | Valor |
+|---|---|
+| UART | `Serial2`, 9600 baudios, 8N1 |
+| Pines ESP32 | RX = GPIO 16, TX = GPIO 17 |
+| Paquete | 5 bytes: `{motor, dir, velocidad, '\r', '\n'}` |
+| `motor` | 1 a 4 |
+| `dir` | 1 o 2 (sentido) |
+| `velocidad` | `0` (parado) o `40..100` |
+
+- Los **motores 3 y 4 están en espejo**: para ir hacia delante, motores 1 y 2 usan `dir=1` y motores 3 y 4 usan `dir=2`.
+- Con velocidad 60–70 cada rueda da más o menos una vuelta en 0.6 s (prueba `hwtest_motores_ir`).
+
+### Combinaciones de movimiento (signo por motor 1..4)
+
+| Movimiento | M1 | M2 | M3 | M4 |
+|---|---|---|---|---|
+| Adelante | + | + | + | + |
+| Atrás | − | − | − | − |
+| Lateral izquierda | − | + | + | − |
+| Lateral derecha | + | − | − | + |
+| Giro antihorario | − | − | + | + |
+| Giro horario | + | + | − | − |
+
+Estas son las del firmware `acecar`; el movimiento lateral se confirmó en el coche.
+
+## Receptor IR — verificado
+
+| Dato | Valor |
+|---|---|
+| Pin | **GPIO 4** |
+| Protocolo | NEC (IRremote 4.7.1 lo reporta como `proto=7`), dirección `0x00` |
+| Librería | `IRremote@4.7.1` |
+
+Los códigos coinciden con los del mando mini estándar de 21 teclas (NEC, dirección `0x00`). Códigos (`command`):
+
+| Tecla | Código | Estado |
+|---|---|---|
+| ARRIBA | `0x46` | verificado |
+| ABAJO | `0x15` | verificado |
+| IZQUIERDA | `0x44` | verificado |
+| DERECHA | `0x43` | verificado |
+| OK | `0x40` | verificado |
+| 1 | `0x0C` | verificado |
+| 3 | `0x5E` | verificado |
+| `*` / `0` / `#` | `0x16` / `0x19` / `0x0D` | capturados, sin uso |
+
+Para capturar otras teclas: sube `firmware/irdecode` y mira la serie (`scripts/serial-capture.py <puerto> 40 --reset`).
+
+## Otros periféricos — SIN VERIFICAR
+
+Pines tomados de [GregorHorvatH/esp32-car](https://github.com/GregorHorvatH/esp32-car) (y el servo/ultrasonido
+coinciden con [bobbyvacco/acebott](https://github.com/bobbyvacco/acebott)). **No se han probado en esta unidad.**
+
+| Periférico | Pin(es) |
+|---|---|
+| Servo | GPIO 25 |
+| Ultrasonido (TRIG / ECHO) | GPIO 13 / GPIO 14 |
+| Buzzer pasivo | GPIO 33 |
+| Seguidor de línea (izq / centro / der), analógico | GPIO 35 / 36 / 39 |
+| Módulo cámara (UART1, 115200) | TX = GPIO 27, RX = GPIO 26 |
+
+Cada uno se verifica en su propio issue antes de usarse en el firmware.
+
+## Alimentación
+
+- El **USB solo alimenta el ESP32**. Los motores y, según la unidad, el receptor IR necesitan las **pilas 18650**
+  puestas y el interruptor de la placa de expansión en ON.
+- Si "no se mueve": pilas → interruptor → mando (la cámara del móvil ve el LED del mando como un destello morado)
+  → recién ahí sospechar del firmware.
+
+## Firmware de fábrica (referencia)
+
+Del volcado de flash original (no versionado, ver [`RESTAURAR-FIRMWARE.md`](RESTAURAR-FIRMWARE.md)):
+
+- Aplicación en `0x10000`, compilada con **Arduino-ESP32 2.0.12** sobre **ESP-IDF v4.4.5**.
+- Contiene la cadena `ESP32-CAR`. La red Wi-Fi con ese nombre **no apareció** en dos escaneos, y por serie
+  (115200) no imprime nada.
+- Tabla de particiones con `nvs` en `0x9000`, `otadata` en `0xe000` y `app0` en `0x10000`.
+- En nuestra unidad, con este firmware las ruedas **no** respondían al mando. La causa exacta no se determinó
+  (no se pudo obtener el código oficial).

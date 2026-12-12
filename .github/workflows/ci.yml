@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Minimo privilegio: ningun job escribe al repo, solo checkout, compilacion y checks.
+permissions:
+  contents: read
+
+# Repo publico: corre en runners hospedados por GitHub (los self-hosted en un repo publico
+# ejecutarian codigo de PRs ajenos en una maquina propia).
+jobs:
+  pr-issue-link:
+    name: PR linkea un issue
+    # Los bots (Dependabot) no trabajan sobre issues: sin esta exencion todo PR de
+    # dependencias nace rojo y el check pierde sentido como señal.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar referencia a issue en el cuerpo del PR
+        run: |
+          body=$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")
+
+          # Closes/Fixes/Resolves cierran el issue al mergear; Refs linkea sin cerrar (trabajo parcial).
+          if grep -qiE '(closes|fixes|resolves|refs) +#[0-9]+' <<<"$body"; then
+            echo "OK: el PR linkea un issue."
+            exit 0
+          fi
+
+          # Keyword en español: GitHub lo ignora y el issue queda abierto en silencio.
+          if grep -qiE '(cierra|cierre|resuelve|corrige|arregla) +#[0-9]+' <<<"$body"; then
+            echo "::error::Keyword de cierre en español: GitHub no lo reconoce y el issue quedaria abierto."
+            echo "::error::Usa 'Closes #N' (o 'Fixes'/'Resolves'). El resto del cuerpo sigue en español."
+            exit 1
+          fi
+
+          echo "::error::El cuerpo del PR no linkea ningun issue (un PR = un issue)."
+          echo "::error::Agrega 'Closes #N' si el PR completa el issue, o 'Refs #N' si es trabajo parcial."
+          exit 1
+
+  changelog-fragment:
+    name: PR trae fragmento de changelog
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verificar fragmento en changelog.d/
+        run: |
+          # Un PR que toca firmware trae su fragmento. Se saltea con '[skip changelog]' en el cuerpo.
+          body=$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")
+          if grep -qiF '[skip changelog]' <<<"$body"; then
+            echo "OK: '[skip changelog]' en el cuerpo."
+            exit 0
+          fi
+
+          base='${{ github.event.pull_request.base.sha }}'
+          head='${{ github.event.pull_request.head.sha }}'
+          files=$(git diff --name-only "$base" "$head")
+
+          if grep -qE '^changelog\.d/.+\.(added|changed|deprecated|removed|fixed|security)\.md$' <<<"$files"; then
+            echo "OK: el PR agrega un fragmento en changelog.d/."
+            exit 0
+          fi
+
+          if grep -qE '^firmware/' <<<"$files"; then
+            echo "::error::El PR toca firmware/ pero no agrega un fragmento en changelog.d/ (ver changelog.d/README.md)."
+            echo "::error::Agrega 'changelog.d/<ref>.<tipo>.md', o pon '[skip changelog]' en el cuerpo si no aplica."
+            exit 1
+          fi
+          echo "OK: PR sin cambios de firmware; no requiere fragmento."
+
+  sin-binarios:
+    name: Sin volcados de flash (*.bin)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rechazar *.bin versionados
+        run: |
+          # Un volcado de flash puede traer credenciales Wi-Fi (NVS) y es firmware propietario.
+          bins=$(git ls-files | grep -iE '\.bin$' || true)
+          if [ -n "$bins" ]; then
+            echo "::error::Hay binarios versionados (¿un volcado de flash?). Sacalos del repo:"
+            echo "$bins"
+            exit 1
+          fi
+          echo "OK: sin *.bin versionados."
+
+  scripts-lint:
+    name: Scripts (shellcheck + python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh
+      - name: Sintaxis de los scripts Python
+        run: python3 -m py_compile scripts/*.py
+
+  firmware-compile:
+    name: Compilar sketches (esp32 3.3.8)
+    runs-on: ubuntu-latest
+    env:
+      ARDUINO_CLI_VERSION: 1.6.0
+      # sha256 del tarball oficial Linux_64bit de arduino-cli 1.6.0. Sin actions de terceros:
+      # version y hash fijados a mano para que un cambio aguas arriba no pase en silencio.
+      ARDUINO_CLI_SHA256: 321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar arduino-cli (version y sha256 fijados)
+        run: |
+          set -euo pipefail
+          url="https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/arduino-cli.tar.gz" "$url"
+          echo "${ARDUINO_CLI_SHA256}  $RUNNER_TEMP/arduino-cli.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/arduino-cli.tar.gz" -C "$RUNNER_TEMP/bin" arduino-cli
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Compilar todos los sketches
+        run: scripts/compile-all.sh

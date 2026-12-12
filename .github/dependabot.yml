@@ -1,0 +1,10 @@
+# Actualizacion automatica de las actions de .github/workflows/. El repo no tiene dependencias npm/pip;
+# el core esp32, IRremote y arduino-cli estan fijados a mano (ver AGENTS.md) y se suben en un PR deliberado.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2

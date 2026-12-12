@@ -1,0 +1,21 @@
+# Volcados de flash: pueden traer credenciales Wi-Fi (NVS) y son firmware propietario
+backup/
+*.bin
+
+# Builds de arduino-cli
+build/
+**/build/
+
+# Capturas serie y temporales
+serial*.txt
+*.log
+
+# Credenciales futuras (control por Wi-Fi)
+secrets.h
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
