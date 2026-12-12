@@ -72,5 +72,6 @@ sección en `CHANGELOG.md` (plegando los fragmentos de `changelog.d/`) → PR �
 ## Dónde mirar
 
 - Hardware, pines, protocolo de motores y códigos del mando: [`docs/HARDWARE.md`](docs/HARDWARE.md).
+- Protocolo serie Pi↔ESP32 (contrato con `ugv-pi`): [`docs/PROTOCOLO.md`](docs/PROTOCOLO.md).
 - Restaurar el firmware de fábrica: [`docs/RESTAURAR-FIRMWARE.md`](docs/RESTAURAR-FIRMWARE.md).
 - Cómo se llegó hasta acá (qué falló, qué descartamos): [`docs/DIARIO.md`](docs/DIARIO.md).
