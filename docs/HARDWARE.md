@@ -65,23 +65,35 @@ Los códigos coinciden con los del mando mini estándar de 21 teclas (NEC, direc
 
 Para capturar otras teclas: sube `firmware/irdecode` y mira la serie (`scripts/serial-capture.py <puerto> 40 --reset`).
 
-## Servo, ultrasonido y buzzer — verificado
+## Servo, ultrasonido, buzzer y seguidor de línea — verificado
 
 Pines tomados de [GregorHorvatH/esp32-car](https://github.com/GregorHorvatH/esp32-car) y
 [bobbyvacco/acebott](https://github.com/bobbyvacco/acebott); **probados en esta unidad** con
-`firmware/hwtest_perifericos`.
+`firmware/hwtest_perifericos` y `firmware/hwtest_linea`.
 
 | Periférico | Pin(es) | Cómo se verificó |
 |---|---|---|
 | Servo | GPIO 25 | PWM 50 Hz, 16 bits (`ledcAttach`), pulso 500 us + grados·2000/180: se mueve a 45° / 90° / 135° |
 | Ultrasonido (TRIG / ECHO) | GPIO 13 / GPIO 14 | `pulseIn(ECHO, HIGH, 30000)`: al acercar y alejar la mano la distancia baja de ~35 cm a ~3 cm y vuelve |
 | Buzzer pasivo | GPIO 33 | `tone()`: se oyen claramente 3 tonos ascendentes (800 / 1200 / 1800 Hz) |
+| Seguidor de línea (izq / centro / der), analógico | GPIO 35 / 36 / 39 | `analogRead` 12 bits con `firmware/hwtest_linea`: cada sensor cambia solo al tapar el suyo con el dedo (ver abajo) |
+
+### Seguidor de línea: valores medidos
+
+Tres sensores IR reflectivos bajo el chasis; sus emisores se ven con la cámara del móvil. En reposo, sobre una
+superficie clara, las tres lecturas dan **4095** (máximo del ADC). Al tapar un sensor con el dedo baja a
+**~1800-2700** y vuelve a 4095 al retirarlo. Hace falta calibrar el umbral con la línea real: solo se probó con un dedo.
+
+| Sensor | Pin | Con el dedo encima |
+|---|---|---|
+| Izquierdo | GPIO 35 | ~1835 |
+| Centro | GPIO 36 | ~2500-2680 |
+| Derecho | GPIO 39 | ~2190 |
 
 ## Otros periféricos — SIN VERIFICAR
 
 | Periférico | Pin(es) |
 |---|---|
-| Seguidor de línea (izq / centro / der), analógico | GPIO 35 / 36 / 39 |
 | Módulo cámara (UART1, 115200) | TX = GPIO 27, RX = GPIO 26 |
 
 Cada uno se verifica en su propio issue antes de usarse en el firmware.
