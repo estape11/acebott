@@ -1,5 +1,7 @@
 # ACEBOTT QD001 V2 — firmware propio con control IR
 
+🇪🇸 Español · 🇬🇧 [English](README_en.md)
+
 Firmware abierto para el **ACEBOTT QD001 V2** (coche inteligente ESP32 con ruedas mecanum): lo manejas con el
 mando IR que trae el kit, incluido el movimiento lateral. Nació porque el firmware de fábrica de nuestra unidad
 no movía las ruedas y el código oficial ya no está disponible (el enlace de Dropbox del kit está eliminado).
