@@ -86,6 +86,16 @@ Pines tomados de [GregorHorvatH/esp32-car](https://github.com/GregorHorvatH/esp3
 
 Cada uno se verifica en su propio issue antes de usarse en el firmware.
 
+## LEDs azules — verificado
+
+Dos LEDs azules controlables, probados con `firmware/hwtest_leds`. Izquierda y derecha son como los ve quien
+mira el coche; no se anotó desde qué lado.
+
+| LED | Pin | Nota |
+|---|---|---|
+| Izquierdo | GPIO 2 | `digitalWrite(2, HIGH)` lo enciende |
+| Derecho | GPIO 12 | `digitalWrite(12, HIGH)` lo enciende. Es un pin de arranque (MTDI): usarlo solo como salida tras el arranque |
+
 ## Alimentación
 
 - El **USB solo alimenta el ESP32**. Los motores y, según la unidad, el receptor IR necesitan las **pilas 18650**
