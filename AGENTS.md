@@ -60,6 +60,7 @@ Cada carpeta de `firmware/` es **un sketch de Arduino**: el `.ino` se llama igua
   hardware y se escribe código propio.
 - **Ops destructivas** (sobrescribir la flash, `rm -rf` de backups) requieren **OK explícito del owner** y copia
   previa verificada.
+- **`README.md` y `README_en.md` van juntos**: un cambio en uno se refleja en el otro en el mismo PR.
 - **Commits firmados** (`-S`) y mensaje `<tipo>(<area>): <resumen>`.
 
 ## Release
